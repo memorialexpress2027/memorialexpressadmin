@@ -180,6 +180,15 @@ export async function addFuneralHome(homeData) {
       throw new ApiError('Funeral Home Name is strictly required.', 400);
     }
 
+    const parsedTax = Number(homeData?.taxRate);
+    const validTaxRate =
+      homeData?.taxRate !== undefined &&
+      homeData?.taxRate !== null &&
+      homeData?.taxRate !== '' &&
+      !isNaN(parsedTax)
+        ? Math.max(0, Math.min(100, parsedTax))
+        : 11;
+
     // 1. Try real NestJS backend POST /funeral-homes
     try {
       const payload = {
@@ -190,6 +199,7 @@ export async function addFuneralHome(homeData) {
         streetAddress: homeData.streetAddress || homeData.address || '',
         phone: homeData.phone || '',
         imageUrl: homeData.imageUrl || homeData.image || '',
+        taxRate: validTaxRate,
         chapels: homeData.chapels || homeData.locations || [{
           city: city ? city.trim() : '',
           zip: zip ? zip.trim() : '',
@@ -232,7 +242,7 @@ export async function addFuneralHome(homeData) {
         kind: 'funeral_home',
         surcharge: 0
       }],
-      tax: 0,
+      taxRate: validTaxRate,
       verified: true
     };
 

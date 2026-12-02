@@ -317,6 +317,10 @@ export default function FuneralHomesPage() {
             const chapelsCount = chapels.length > 0 ? chapels.length : 1;
             const street = home.streetAddress || home.address || '';
             const zip = home.zipCode || home.zip || '';
+            const taxRateVal =
+              home.taxRate !== undefined && home.taxRate !== null && !isNaN(Number(home.taxRate))
+                ? Number(home.taxRate)
+                : 11;
 
             return (
               <div key={homeId} className="funeral-home-card">
@@ -417,6 +421,13 @@ export default function FuneralHomesPage() {
                         {lang === 'es'
                           ? 'capilla(s) y centros de servicio'
                           : 'chapel(s) & service points'}
+                      </span>
+                    </div>
+
+                    <div className="meta-row">
+                      <span className="meta-icon" aria-hidden="true">🏷️</span>
+                      <span className="meta-text">
+                        {lang === 'es' ? `Impuesto: ${taxRateVal}%` : `Tax: ${taxRateVal}%`}
                       </span>
                     </div>
                   </div>
