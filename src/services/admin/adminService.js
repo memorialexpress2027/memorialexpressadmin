@@ -199,6 +199,11 @@ export async function addFuneralHome(homeData) {
         streetAddress: homeData.streetAddress || homeData.address || '',
         phone: homeData.phone || '',
         imageUrl: homeData.imageUrl || homeData.image || '',
+        customNote: homeData.customNote !== undefined ? String(homeData.customNote).trim() : (homeData.program ? String(homeData.program).trim() : ''),
+        noteColor: homeData.noteColor || '#008000',
+        program: homeData.program !== undefined ? String(homeData.program).trim() : (homeData.customNote ? String(homeData.customNote).trim() : ''),
+        customNote2: homeData.customNote2 !== undefined ? String(homeData.customNote2).trim() : '',
+        noteColor2: homeData.noteColor2 || '#ea580c',
         taxRate: validTaxRate,
         chapels: homeData.chapels || homeData.locations || [{
           city: city ? city.trim() : '',
@@ -235,6 +240,11 @@ export async function addFuneralHome(homeData) {
       city: city ? city.trim() : '',
       zip: zip ? zip.trim() : '',
       county: county ? county.trim() : '',
+      customNote: homeData.customNote !== undefined ? String(homeData.customNote).trim() : (homeData.program ? String(homeData.program).trim() : ''),
+      noteColor: homeData.noteColor || '#008000',
+      program: homeData.program !== undefined ? String(homeData.program).trim() : (homeData.customNote ? String(homeData.customNote).trim() : ''),
+      customNote2: homeData.customNote2 !== undefined ? String(homeData.customNote2).trim() : '',
+      noteColor2: homeData.noteColor2 || '#ea580c',
       locations: [{
         city: city ? city.trim() : '',
         zip: zip ? zip.trim() : '',

@@ -381,20 +381,46 @@ export default function FuneralHomesPage() {
                     <h3 className="card-title">{home.name}</h3>
                   </div>
 
-                  {(home.customNote || home.program) && (
+                  {(home.customNote || home.program || home.customNote2) && (
                     <div
                       style={{
-                        color: home.noteColor || '#008000',
-                        fontWeight: 700,
-                        fontSize: '12.5px',
-                        marginBottom: '8px',
                         display: 'flex',
+                        flexWrap: 'wrap',
                         alignItems: 'center',
-                        gap: '5px',
+                        gap: '6px 12px',
+                        marginBottom: '8px',
                       }}
                     >
-                      <span style={{ fontSize: '9px' }}>●</span>
-                      <span>{home.customNote || home.program}</span>
+                      {(home.customNote || home.program) && (
+                        <div
+                          style={{
+                            color: home.noteColor || '#008000',
+                            fontWeight: 700,
+                            fontSize: '12.5px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                          }}
+                        >
+                          <span style={{ fontSize: '9px' }}>●</span>
+                          <span>{home.customNote || home.program}</span>
+                        </div>
+                      )}
+                      {home.customNote2 && (
+                        <div
+                          style={{
+                            color: home.noteColor2 || '#ea580c',
+                            fontWeight: 700,
+                            fontSize: '12.5px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                          }}
+                        >
+                          <span style={{ fontSize: '9px' }}>●</span>
+                          <span>{home.customNote2}</span>
+                        </div>
+                      )}
                     </div>
                   )}
 

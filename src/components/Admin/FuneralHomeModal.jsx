@@ -24,6 +24,8 @@ export default function FuneralHomeModal({
     image: '',
     customNote: '',
     noteColor: '#008000',
+    customNote2: '',
+    noteColor2: '#ea580c',
     isActive: false,
     taxRate: 11,
     branches: [],
@@ -71,6 +73,8 @@ export default function FuneralHomeModal({
         image: initialData.imageUrl || initialData.image || '',
         customNote: initialData.customNote || initialData.program || '',
         noteColor: initialData.noteColor || '#008000',
+        customNote2: initialData.customNote2 || '',
+        noteColor2: initialData.noteColor2 || '#ea580c',
         isActive: Boolean(initialData.isActive),
         taxRate: (initialData.taxRate !== undefined && initialData.taxRate !== null && !isNaN(Number(initialData.taxRate))) ? Number(initialData.taxRate) : 11,
         branches: Array.isArray(initialData.branches)
@@ -112,6 +116,8 @@ export default function FuneralHomeModal({
         image: '',
         customNote: '',
         noteColor: '#008000',
+        customNote2: '',
+        noteColor2: '#ea580c',
         isActive: false,
         taxRate: 11,
         branches: [],
@@ -392,6 +398,8 @@ export default function FuneralHomeModal({
         imageUrl: formData.image || null,
         customNote: formData.customNote?.trim() || '',
         noteColor: formData.noteColor || '#008000',
+        customNote2: formData.customNote2?.trim() || '',
+        noteColor2: formData.noteColor2 || '#ea580c',
         program: formData.customNote?.trim() || '',
         isActive: Boolean(formData.isActive),
         taxRate: formData.taxRate !== undefined && formData.taxRate !== '' && !isNaN(Number(formData.taxRate))
@@ -740,6 +748,133 @@ export default function FuneralHomeModal({
                   <option value="#008000">Green (#008000)</option>
                   <option value="#16a34a">Emerald (#16a34a)</option>
                   <option value="#2563eb">Blue (#2563eb)</option>
+                  <option value="#ea580c">Orange (#ea580c)</option>
+                  <option value="#7c3aed">Purple (#7c3aed)</option>
+                  <option value="#d97706">Amber (#d97706)</option>
+                  <option value="#dc2626">Red (#dc2626)</option>
+                  <option value="#4b5563">Gray (#4b5563)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* 2.6 Brief Note / Program 2 (Optional) with Color Picker */}
+          <div
+            style={{
+              backgroundColor: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: '10px',
+              padding: '14px 16px',
+              marginBottom: '18px',
+              display: 'grid',
+              gridTemplateColumns: 'minmax(200px, 1fr) auto',
+              gap: '16px',
+              alignItems: 'end',
+            }}
+          >
+            <div>
+              <label
+                style={{
+                  display: 'block',
+                  fontSize: '13px',
+                  fontWeight: 650,
+                  color: '#183655',
+                  marginBottom: '6px',
+                }}
+              >
+                {lang === 'es' ? 'Nota Breve / Programa 2 (Opcional)' : 'Brief Note / Program 2 (Optional)'}
+              </label>
+              <input
+                type="text"
+                placeholder={lang === 'es' ? 'ej. Series 23, Journey, Course...' : 'e.g. Series 23, Journey, Course'}
+                value={formData.customNote2}
+                onChange={(e) => handleChange('customNote2', e.target.value)}
+                className="form-input"
+                style={{
+                  height: '42px',
+                  padding: '0 12px',
+                  borderRadius: '8px',
+                  border: '1px solid #cbd5e1',
+                  fontSize: '14px',
+                  width: '100%',
+                  fontWeight: 700,
+                  color: formData.noteColor2 || '#ea580c',
+                  boxSizing: 'border-box',
+                }}
+              />
+              {formData.customNote2 && (
+                <div
+                  style={{
+                    fontSize: '11.5px',
+                    color: '#64748b',
+                    marginTop: '4px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <span>{lang === 'es' ? 'Vista previa:' : 'Live Preview:'}</span>
+                  <span
+                    style={{
+                      color: formData.noteColor2 || '#ea580c',
+                      fontWeight: 800,
+                    }}
+                  >
+                    ● {formData.customNote2}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Color Picker & Selector for Note 2 */}
+            <div>
+              <label
+                style={{
+                  display: 'block',
+                  fontSize: '13px',
+                  fontWeight: 650,
+                  color: '#183655',
+                  marginBottom: '6px',
+                }}
+              >
+                {lang === 'es' ? 'Color del Texto' : 'Text Color'}
+              </label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <input
+                  type="color"
+                  value={formData.noteColor2 || '#ea580c'}
+                  onChange={(e) => handleChange('noteColor2', e.target.value)}
+                  style={{
+                    width: '42px',
+                    height: '42px',
+                    padding: '2px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    cursor: 'pointer',
+                    backgroundColor: '#ffffff',
+                    boxSizing: 'border-box',
+                  }}
+                  title="Pick text highlight color for Note 2"
+                />
+                <select
+                  value={formData.noteColor2 || '#ea580c'}
+                  onChange={(e) => handleChange('noteColor2', e.target.value)}
+                  style={{
+                    height: '42px',
+                    padding: '0 10px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#ffffff',
+                    fontSize: '13px',
+                    fontWeight: 650,
+                    color: '#334155',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <option value="#008000">Green (#008000)</option>
+                  <option value="#16a34a">Emerald (#16a34a)</option>
+                  <option value="#2563eb">Blue (#2563eb)</option>
+                  <option value="#ea580c">Orange (#ea580c)</option>
                   <option value="#7c3aed">Purple (#7c3aed)</option>
                   <option value="#d97706">Amber (#d97706)</option>
                   <option value="#dc2626">Red (#dc2626)</option>

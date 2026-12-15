@@ -132,6 +132,7 @@ export function AdminDataProvider({ children }) {
               visitationHours: (hp.visitationHours !== undefined && hp.visitationHours !== null && hp.visitationHours !== '' && !isNaN(Number(hp.visitationHours))) ? Number(hp.visitationHours) : (combined[existingIdx].visitationHours ?? 0),
               transferMiles: (hp.transferMiles !== undefined && hp.transferMiles !== null && hp.transferMiles !== '' && !isNaN(Number(hp.transferMiles))) ? Number(hp.transferMiles) : (combined[existingIdx].transferMiles ?? 25),
               displayOrder: hp.displayOrder !== undefined ? Number(hp.displayOrder) : (combined[existingIdx].displayOrder !== undefined ? Number(combined[existingIdx].displayOrder) : 0),
+              manualTax: (hp.manualTax !== undefined && hp.manualTax !== null && hp.manualTax !== '' && !isNaN(Number(hp.manualTax))) ? Math.max(0, Number(hp.manualTax)) : (combined[existingIdx].manualTax ?? 0),
               isCustom: combined[existingIdx].isCustom || false,
             };
           } else {
@@ -150,6 +151,7 @@ export function AdminDataProvider({ children }) {
               visitationHours: (hp.visitationHours !== undefined && hp.visitationHours !== null && hp.visitationHours !== '' && !isNaN(Number(hp.visitationHours))) ? Number(hp.visitationHours) : 0,
               transferMiles: (hp.transferMiles !== undefined && hp.transferMiles !== null && hp.transferMiles !== '' && !isNaN(Number(hp.transferMiles))) ? Number(hp.transferMiles) : 25,
               displayOrder: hp.displayOrder !== undefined ? Number(hp.displayOrder) : 0,
+              manualTax: (hp.manualTax !== undefined && hp.manualTax !== null && hp.manualTax !== '' && !isNaN(Number(hp.manualTax))) ? Math.max(0, Number(hp.manualTax)) : 0,
               isCustom: true,
               funeralHomeId: selectedHomeId
             });
@@ -518,10 +520,11 @@ export function AdminDataProvider({ children }) {
     }
   }, [addToast, adminDb.packages, lang, serviceItems]);
 
-  const handleAddServicePackage = useCallback(async ({ packageName, packageName_es, category, category_es, itemizedServices, section1Price, section2Price, visitationHours, transferMiles, displayOrder, homeId }) => {
+  const handleAddServicePackage = useCallback(async ({ packageName, packageName_es, category, category_es, itemizedServices, section1Price, section2Price, manualTax, visitationHours, transferMiles, displayOrder, homeId }) => {
     const targetHome = homeId || selectedHomeId;
     const s1 = Math.max(0, Number(section1Price) || 0);
     const s2 = Math.max(0, Number(section2Price) || 0);
+    const mTax = (manualTax !== undefined && manualTax !== null && manualTax !== '' && !isNaN(Number(manualTax))) ? Math.max(0, Math.round(Number(manualTax) * 100) / 100) : 0;
     const vHours = (visitationHours !== undefined && visitationHours !== null && visitationHours !== '' && !isNaN(Number(visitationHours))) ? Math.max(0, Number(visitationHours)) : 0;
     const tMiles = (transferMiles !== undefined && transferMiles !== null && transferMiles !== '' && !isNaN(Number(transferMiles))) ? Math.max(0, Number(transferMiles)) : 25;
     const dOrder = displayOrder !== undefined ? Math.max(0, Number(displayOrder)) : 0;
@@ -536,6 +539,7 @@ export function AdminDataProvider({ children }) {
         itemizedServices: itemizedServices || {},
         section1Price: s1,
         section2Price: s2,
+        manualTax: mTax,
         visitationHours: vHours,
         transferMiles: tMiles,
         displayOrder: dOrder,
@@ -557,6 +561,7 @@ export function AdminDataProvider({ children }) {
         itemizedServices: created.itemizedServices || itemizedServices || {},
         section1Price: s1,
         section2Price: s2,
+        manualTax: created.manualTax !== undefined ? Math.max(0, Number(created.manualTax)) : mTax,
         visitationHours: created.visitationHours !== undefined ? Number(created.visitationHours) : vHours,
         transferMiles: created.transferMiles !== undefined ? Number(created.transferMiles) : tMiles,
         displayOrder: created.displayOrder !== undefined ? Number(created.displayOrder) : dOrder,
@@ -604,10 +609,11 @@ export function AdminDataProvider({ children }) {
     }
   }, [addToast, lang, selectedHomeId]);
 
-  const handleUpdateServicePackage = useCallback(async ({ packageId, packageName, packageName_es, category, category_es, itemizedServices, section1Price, section2Price, visitationHours, transferMiles, displayOrder, homeId }) => {
+  const handleUpdateServicePackage = useCallback(async ({ packageId, packageName, packageName_es, category, category_es, itemizedServices, section1Price, section2Price, manualTax, visitationHours, transferMiles, displayOrder, homeId }) => {
     const targetHome = homeId || selectedHomeId;
     const s1 = Math.max(0, Number(section1Price) || 0);
     const s2 = Math.max(0, Number(section2Price) || 0);
+    const mTax = (manualTax !== undefined && manualTax !== null && manualTax !== '' && !isNaN(Number(manualTax))) ? Math.max(0, Math.round(Number(manualTax) * 100) / 100) : 0;
     const vHours = (visitationHours !== undefined && visitationHours !== null && visitationHours !== '' && !isNaN(Number(visitationHours))) ? Math.max(0, Number(visitationHours)) : 0;
     const tMiles = (transferMiles !== undefined && transferMiles !== null && transferMiles !== '' && !isNaN(Number(transferMiles))) ? Math.max(0, Number(transferMiles)) : 25;
     const dOrder = displayOrder !== undefined ? Math.max(0, Number(displayOrder)) : undefined;
@@ -622,6 +628,7 @@ export function AdminDataProvider({ children }) {
         itemizedServices: itemizedServices || {},
         section1Price: s1,
         section2Price: s2,
+        manualTax: mTax,
         visitationHours: vHours,
         transferMiles: tMiles,
         ...(dOrder !== undefined ? { displayOrder: dOrder } : {}),
@@ -640,6 +647,7 @@ export function AdminDataProvider({ children }) {
             category_es: (category_es || '').trim(),
             section1Price: s1,
             section2Price: s2,
+            manualTax: mTax,
             visitationHours: vHours,
             transferMiles: tMiles,
             ...(dOrder !== undefined ? { displayOrder: dOrder } : {}),
@@ -664,6 +672,7 @@ export function AdminDataProvider({ children }) {
               itemizedServices: itemizedServices || item.itemizedServices || {},
               section1Price: s1,
               section2Price: s2,
+              manualTax: mTax,
               visitationHours: vHours,
               transferMiles: tMiles,
               displayOrder: dOrder !== undefined ? dOrder : (item.displayOrder !== undefined ? Number(item.displayOrder) : 0),
