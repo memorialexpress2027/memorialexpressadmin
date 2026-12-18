@@ -1199,7 +1199,7 @@ export default function FuneralHomeModal({
                           aria-controls={panelId}
                           onClick={() => setExpandedChapelIdx(isExpanded ? null : idx)}
                         >
-                          📷 {photos.length}/{MAX_PHOTOS}
+                          Photos {photos.length}/{MAX_PHOTOS}
                         </button>
                         <button
                           type="button"
