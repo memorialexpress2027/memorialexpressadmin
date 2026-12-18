@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import InputField from '../common/InputField.jsx';
 import Button from '../common/Button.jsx';
-import ImageUpload from './ImageUpload.jsx';
+import MultiImageUpload from './MultiImageUpload.jsx';
 import api from '../../services/api.js';
+import { normalizeImageList } from '../../services/uploadImage.js';
+
+const MAX_PHOTOS = 5;
 
 export default function FuneralHomeModal({
   isOpen,
@@ -21,7 +24,7 @@ export default function FuneralHomeModal({
     city: '',
     zip: '',
     county: '',
-    image: '',
+    images: [],
     customNote: '',
     noteColor: '#008000',
     customNote2: '',
@@ -32,6 +35,9 @@ export default function FuneralHomeModal({
     locations: [],
     customForms: []
   });
+
+  const [chapelImages, setChapelImages] = useState([]);
+  const [expandedChapelIdx, setExpandedChapelIdx] = useState(null);
 
   const [branchName, setBranchName] = useState('');
   const [branchAddress, setBranchAddress] = useState('');
@@ -70,7 +76,7 @@ export default function FuneralHomeModal({
         city: initialData.city || '',
         zip: initialData.zipCode || initialData.zip || '',
         county: initialData.county || '',
-        image: initialData.imageUrl || initialData.image || '',
+        images: normalizeImageList(initialData, MAX_PHOTOS),
         customNote: initialData.customNote || initialData.program || '',
         noteColor: initialData.noteColor || '#008000',
         customNote2: initialData.customNote2 || '',
@@ -93,7 +99,8 @@ export default function FuneralHomeModal({
           zip: c.zip || '',
           county: c.county || initialData.county || 'California',
           kind: c.kind || 'chapel',
-          surcharge: Number(c.surcharge) || 0
+          surcharge: Number(c.surcharge) || 0,
+          images: normalizeImageList(c, MAX_PHOTOS)
         })),
         customForms: Array.isArray(initialData.customForms)
           ? initialData.customForms.map(f => ({
@@ -113,7 +120,7 @@ export default function FuneralHomeModal({
         city: '',
         zip: '',
         county: '',
-        image: '',
+        images: [],
         customNote: '',
         noteColor: '#008000',
         customNote2: '',
@@ -137,6 +144,8 @@ export default function FuneralHomeModal({
     setChapelZip('');
     setChapelCounty('');
     setChapelSurcharge(0);
+    setChapelImages([]);
+    setExpandedChapelIdx(null);
     setActiveTab('general');
     setNewFormTitle('');
     setNewFormExternalLink('');
@@ -189,7 +198,8 @@ export default function FuneralHomeModal({
       zip: chapelZip.trim(),
       county: chapelCounty.trim() || formData.county || 'California',
       kind: 'chapel',
-      surcharge: Math.max(0, Number(chapelSurcharge) || 0)
+      surcharge: Math.max(0, Number(chapelSurcharge) || 0),
+      images: chapelImages.slice(0, MAX_PHOTOS)
     };
     setFormData(prev => ({
       ...prev,
@@ -199,12 +209,26 @@ export default function FuneralHomeModal({
     setChapelZip('');
     setChapelCounty('');
     setChapelSurcharge(0);
+    setChapelImages([]);
   };
 
   const handleRemoveLocation = (indexToRemove) => {
     setFormData(prev => ({
       ...prev,
       locations: prev.locations.filter((_, idx) => idx !== indexToRemove)
+    }));
+    setExpandedChapelIdx(current => {
+      if (current === null || current === indexToRemove) return null;
+      return current > indexToRemove ? current - 1 : current;
+    });
+  };
+
+  const handleChapelImagesChange = (index, images) => {
+    setFormData(prev => ({
+      ...prev,
+      locations: prev.locations.map((loc, idx) =>
+        idx === index ? { ...loc, images: images.slice(0, MAX_PHOTOS) } : loc
+      )
     }));
   };
 
@@ -357,13 +381,20 @@ export default function FuneralHomeModal({
       }
 
       // 2. Affiliated chapels list
-      const chapelsToSave = (formData.locations || []).map(loc => ({
-        city: (loc.city || '').trim(),
-        zip: loc.zip?.trim() || '',
-        county: loc.county?.trim() || formData.county?.trim() || 'California',
-        kind: loc.kind || 'chapel',
-        surcharge: Math.max(0, Number(loc.surcharge) || 0)
-      }));
+      const chapelsToSave = (formData.locations || []).map(loc => {
+        const chapelPhotos = (loc.images || []).filter(Boolean).slice(0, MAX_PHOTOS);
+        return {
+          city: (loc.city || '').trim(),
+          zip: loc.zip?.trim() || '',
+          county: loc.county?.trim() || formData.county?.trim() || 'California',
+          kind: loc.kind || 'chapel',
+          surcharge: Math.max(0, Number(loc.surcharge) || 0),
+          images: chapelPhotos,
+          imageUrl: chapelPhotos[0] || null
+        };
+      });
+
+      const homePhotos = (formData.images || []).filter(Boolean).slice(0, MAX_PHOTOS);
 
       // 3. Clean custom forms list
       const customFormsToSave = updatedForms
@@ -395,7 +426,8 @@ export default function FuneralHomeModal({
         city: formData.city.trim(),
         zipCode: formData.zip.trim(),
         county: formData.county.trim(),
-        imageUrl: formData.image || null,
+        imageUrl: homePhotos[0] || null,
+        images: homePhotos,
         customNote: formData.customNote?.trim() || '',
         noteColor: formData.noteColor || '#008000',
         customNote2: formData.customNote2?.trim() || '',
@@ -607,11 +639,15 @@ export default function FuneralHomeModal({
 
               {/* 1. Facility Photo Upload */}
               <div className="modal-section-photo">
-                <ImageUpload
-                  label={lang === 'es' ? 'Fotografía de la Sede / Fachada' : 'Facility Photo'}
-                  value={formData.image}
-                  onChange={(imgUrl) => handleChange('image', imgUrl)}
-                  hint={lang === 'es' ? 'Suba una foto representativa de la funeraria o capilla (JPG, PNG, WebP).' : 'Upload a representative photo of the funeral home facade or chapel (JPG, PNG, WebP).'}
+                <MultiImageUpload
+                  label={lang === 'es' ? 'Fotografías de la Funeraria' : 'Funeral Home Photos'}
+                  images={formData.images}
+                  onChange={(imgs) => handleChange('images', imgs)}
+                  max={MAX_PHOTOS}
+                  lang={lang}
+                  hint={lang === 'es'
+                    ? `Suba hasta ${MAX_PHOTOS} fotos (JPG, PNG, WebP). La primera foto es la portada.`
+                    : `Upload up to ${MAX_PHOTOS} photos (JPG, PNG, WebP). The first photo is used as the cover.`}
                 />
               </div>
 
@@ -1129,30 +1165,67 @@ export default function FuneralHomeModal({
 
             {/* List of existing chapel tags */}
             {formData.locations.length > 0 ? (
-              <div className="locations-chip-list">
-                {formData.locations.map((loc, idx) => (
-                  <div key={idx} className="location-chip">
-                    <span className="chip-badge">
-                      {loc.kind === 'funeral_home' ? 'Main' : 'Chapel'}
-                    </span>
-                    <span className="chip-city">{loc.city}</span>
-                    {loc.zip && <span className="chip-zip">({loc.zip})</span>}
-                    {Number(loc.surcharge) > 0 ? (
-                      <span className="chip-surcharge">+${loc.surcharge.toLocaleString()}</span>
-                    ) : (
-                      <span className="chip-surcharge-zero">$0 Surcharge</span>
-                    )}
-                    <button
-                      type="button"
-                      className="chip-remove-btn"
-                      onClick={() => handleRemoveLocation(idx)}
-                      title="Remove chapel tag"
-                      aria-label="Remove chapel tag"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ))}
+              <div className="chapel-card-list">
+                {formData.locations.map((loc, idx) => {
+                  const photos = loc.images || [];
+                  const isExpanded = expandedChapelIdx === idx;
+                  const panelId = `chapel-photos-${idx}`;
+                  return (
+                    <div key={idx} className={`chapel-card ${isExpanded ? 'expanded' : ''}`}>
+                      <div className="chapel-card-row">
+                        <div className="chapel-card-thumb" aria-hidden="true">
+                          {photos[0] ? (
+                            <img src={photos[0]} alt="" />
+                          ) : (
+                            <span>🏛️</span>
+                          )}
+                        </div>
+                        <div className="location-chip chapel-card-chip">
+                          <span className="chip-badge">
+                            {loc.kind === 'funeral_home' ? 'Main' : 'Chapel'}
+                          </span>
+                          <span className="chip-city">{loc.city}</span>
+                          {loc.zip && <span className="chip-zip">({loc.zip})</span>}
+                          {Number(loc.surcharge) > 0 ? (
+                            <span className="chip-surcharge">+${Number(loc.surcharge).toLocaleString()}</span>
+                          ) : (
+                            <span className="chip-surcharge-zero">$0 Surcharge</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className="chapel-photos-toggle"
+                          aria-expanded={isExpanded}
+                          aria-controls={panelId}
+                          onClick={() => setExpandedChapelIdx(isExpanded ? null : idx)}
+                        >
+                          📷 {photos.length}/{MAX_PHOTOS}
+                        </button>
+                        <button
+                          type="button"
+                          className="chip-remove-btn"
+                          onClick={() => handleRemoveLocation(idx)}
+                          title="Remove chapel"
+                          aria-label={`Remove chapel ${loc.city}`}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      {isExpanded && (
+                        <div id={panelId} className="chapel-card-photos">
+                          <MultiImageUpload
+                            label={lang === 'es' ? `Fotos de la capilla — ${loc.city}` : `Chapel photos — ${loc.city}`}
+                            images={photos}
+                            onChange={(imgs) => handleChapelImagesChange(idx, imgs)}
+                            max={MAX_PHOTOS}
+                            lang={lang}
+                            compact
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <div className="no-chapels-message">
@@ -1205,6 +1278,16 @@ export default function FuneralHomeModal({
               >
                 + {lang === 'es' ? 'Agregar Capilla' : 'Add Chapel'}
               </Button>
+            </div>
+            <div className="add-chapel-photos">
+              <MultiImageUpload
+                label={lang === 'es' ? 'Fotos de la nueva capilla (opcional)' : 'New chapel photos (optional)'}
+                images={chapelImages}
+                onChange={setChapelImages}
+                max={MAX_PHOTOS}
+                lang={lang}
+                compact
+              />
             </div>
           </div>
         </>

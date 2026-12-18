@@ -4109,3 +4109,256 @@ input[type="number"] {
 
 
 
+
+/* Multi-photo uploader (funeral homes & chapels, max 5) */
+.multi-image-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.multi-image-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.multi-image-label {
+  margin: 0;
+}
+
+.multi-image-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: #183655;
+  background: #e2e8f0;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.multi-image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.multi-image-upload.compact .multi-image-grid {
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+}
+
+.multi-image-tile {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #dbe2ea;
+  background: #f1f5f9;
+}
+
+.multi-image-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.multi-image-cover-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: #183655;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.02em;
+}
+
+.multi-image-actions {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 6px;
+  background: linear-gradient(to top, rgba(14, 28, 44, 0.75), transparent);
+  opacity: 0;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.multi-image-tile:hover .multi-image-actions,
+.multi-image-tile:focus-within .multi-image-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .multi-image-actions {
+    opacity: 1;
+  }
+}
+
+.multi-image-action {
+  background: #ffffff;
+  color: #183655;
+  border: none;
+  border-radius: 5px;
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.multi-image-action.remove {
+  color: #b91c1c;
+}
+
+.multi-image-add {
+  border: 2px dashed #cbd5e1;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.multi-image-add:hover,
+.multi-image-add:focus-visible,
+.multi-image-add.dragging {
+  border-color: #183655;
+  background: #eef4f9;
+  outline: none;
+}
+
+.multi-image-plus {
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 600;
+  color: #183655;
+}
+
+.multi-image-add-text {
+  font-size: 12px;
+  font-weight: 700;
+  color: #183655;
+}
+
+.multi-image-add-sub {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.multi-image-uploading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #183655;
+  border-color: #183655;
+}
+
+.multi-image-spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid #cbd5e1;
+  border-top-color: #183655;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.multi-image-error {
+  color: #ef4444;
+  font-size: 0.85rem;
+}
+
+/* Chapel cards with photo galleries */
+.chapel-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.chapel-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chapel-card.expanded {
+  border-color: #183655;
+}
+
+.chapel-card-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chapel-card-thumb {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.chapel-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chapel-card-chip {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+
+.chapel-photos-toggle {
+  flex-shrink: 0;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #183655;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chapel-photos-toggle[aria-expanded='true'] {
+  background: #183655;
+  color: #ffffff;
+  border-color: #183655;
+}
+
+.chapel-card-photos {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 10px;
+}
+
+.add-chapel-photos {
+  margin-top: 12px;
+}
