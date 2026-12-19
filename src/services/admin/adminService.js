@@ -204,6 +204,7 @@ export async function addFuneralHome(homeData) {
         program: homeData.program !== undefined ? String(homeData.program).trim() : (homeData.customNote ? String(homeData.customNote).trim() : ''),
         customNote2: homeData.customNote2 !== undefined ? String(homeData.customNote2).trim() : '',
         noteColor2: homeData.noteColor2 || '#ea580c',
+        assignedProducts: Array.isArray(homeData.assignedProducts) ? homeData.assignedProducts : [],
         taxRate: validTaxRate,
         chapels: homeData.chapels || homeData.locations || [{
           city: city ? city.trim() : '',
@@ -245,6 +246,7 @@ export async function addFuneralHome(homeData) {
       program: homeData.program !== undefined ? String(homeData.program).trim() : (homeData.customNote ? String(homeData.customNote).trim() : ''),
       customNote2: homeData.customNote2 !== undefined ? String(homeData.customNote2).trim() : '',
       noteColor2: homeData.noteColor2 || '#ea580c',
+      assignedProducts: Array.isArray(homeData.assignedProducts) ? homeData.assignedProducts : [],
       locations: [{
         city: city ? city.trim() : '',
         zip: zip ? zip.trim() : '',
@@ -627,7 +629,12 @@ export async function updateAgent(agentId, updates) {
       if (res.data) {
         const updatedAgent = normalizeAgent(res.data);
         const allAgents = await fetchAgents();
-        return { success: true, agent: updatedAgent, allAgents };
+        return {
+          success: true,
+          agent: updatedAgent,
+          allAgents,
+          notification: res.data.notification || null,
+        };
       }
     } catch (backendErr) {
       console.warn('[adminService.updateAgent] Backend PATCH failed, falling back to local:', backendErr.message);

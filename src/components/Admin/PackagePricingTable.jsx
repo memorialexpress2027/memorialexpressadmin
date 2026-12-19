@@ -82,7 +82,7 @@ export default function PackagePricingTable({
 
       const s1 = Number(pkg.section1 !== undefined ? pkg.section1 : (item.section1Price ?? 0)) || 0;
       const s2 = Number(pkg.section2 !== undefined ? pkg.section2 : (item.section2Price ?? 0)) || 0;
-      const manualTax = Math.max(0, Number(item.manualTax ?? pkg.manualTax ?? 0) || 0);
+      const hiddenCharge = Math.max(0, Number(item.hiddenCharge ?? pkg.hiddenCharge ?? 0) || 0);
       const total = s1 + s2;
 
       return {
@@ -93,7 +93,7 @@ export default function PackagePricingTable({
         rawItem: item,
         s1,
         s2,
-        manualTax,
+        hiddenCharge,
         total,
         packageKey,
         isCustom: Boolean(item.isCustom)
@@ -145,7 +145,7 @@ export default function PackagePricingTable({
             </tr>
           ) : (
             rows.map((row) => {
-              const { serviceId, serviceLabel, category, isCustom, s1, s2, manualTax, total, packageKey } = row;
+              const { serviceId, serviceLabel, category, isCustom, s1, s2, hiddenCharge, total, packageKey } = row;
 
               return (
                 <tr key={serviceId}>
@@ -185,7 +185,7 @@ export default function PackagePricingTable({
                           {lang === 'es' ? 'Personalizado' : 'Custom'}
                         </span>
                       )}
-                      {manualTax > 0 && (
+                      {hiddenCharge > 0 && (
                         <span
                           style={{
                             fontSize: '10.5px',
@@ -197,7 +197,7 @@ export default function PackagePricingTable({
                             borderRadius: '4px',
                           }}
                         >
-                          + {formatMoney(manualTax)} {lang === 'es' ? 'Impuesto Manual' : 'Manual Tax'}
+                          + {formatMoney(hiddenCharge)} {lang === 'es' ? 'Cargo Oculto' : 'Hidden Charge'}
                         </span>
                       )}
                     </div>

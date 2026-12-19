@@ -48,8 +48,8 @@ export default function AddServicePackageModal({
   // Section 2 Facilities & Automotive
   const [section2Price, setSection2Price] = useState('0');
 
-  // Optional package-level fixed manual sales tax ($)
-  const [manualTax, setManualTax] = useState('');
+  // Optional package-level hidden manual charge ($)
+  const [hiddenCharge, setHiddenCharge] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -148,10 +148,10 @@ export default function AddServicePackageModal({
           ? editingPackage.section2Price
           : (editingPackage.s2 ?? 0);
         setSection2Price(String(s2));
-        const pkgManualTax = editingPackage.manualTax !== undefined && editingPackage.manualTax !== null && Number(editingPackage.manualTax) > 0
-          ? String(editingPackage.manualTax)
+        const pkgHiddenCharge = editingPackage.hiddenCharge !== undefined && editingPackage.hiddenCharge !== null && Number(editingPackage.hiddenCharge) > 0
+          ? String(editingPackage.hiddenCharge)
           : '';
-        setManualTax(pkgManualTax);
+        setHiddenCharge(pkgHiddenCharge);
         setVisitationHours(String(editingPackage.visitationHours !== undefined && editingPackage.visitationHours !== null && editingPackage.visitationHours !== '' ? editingPackage.visitationHours : '0'));
         setTransferMiles(String(editingPackage.transferMiles !== undefined && editingPackage.transferMiles !== null && editingPackage.transferMiles !== '' ? editingPackage.transferMiles : '25'));
         setDisplayOrder(String(editingPackage.displayOrder !== undefined && editingPackage.displayOrder !== null ? editingPackage.displayOrder : '1'));
@@ -183,7 +183,7 @@ export default function AddServicePackageModal({
         ]);
         setPackageSavings('1000');
         setSection2Price('0');
-        setManualTax('');
+        setHiddenCharge('');
         setVisitationHours('3');
         setTransferMiles('25');
       }
@@ -285,7 +285,7 @@ export default function AddServicePackageModal({
         },
         section1Price: totalSection1,
         section2Price: numSection2,
-        manualTax: Math.max(0, Math.round((Number(manualTax) || 0) * 100) / 100),
+        hiddenCharge: Math.max(0, Math.round((Number(hiddenCharge) || 0) * 100) / 100),
         visitationHours: (visitationHours !== '' && visitationHours !== undefined && visitationHours !== null && !isNaN(Number(visitationHours)))
           ? Math.max(0, Number(visitationHours))
           : 3,
@@ -702,7 +702,7 @@ export default function AddServicePackageModal({
             />
           </div>
 
-          {/* Optional Fixed Manual Sales Tax ($) for Package */}
+          {/* Optional Hidden Manual Charge ($) for Package */}
           <div
             style={{
               marginBottom: 18,
@@ -713,17 +713,17 @@ export default function AddServicePackageModal({
             }}
           >
             <InputField
-              label={lang === 'es' ? '🧾 Impuesto sobre Ventas Manual ($)' : '🧾 Fixed Manual Sales Tax ($)'}
+              label={lang === 'es' ? 'Cargo Manual Oculto ($)' : 'Hidden Manual Charge ($)'}
               type="number"
               min="0"
               step="0.01"
               placeholder="0.00"
-              value={manualTax}
-              onChange={(e) => setManualTax(e.target.value)}
+              value={hiddenCharge}
+              onChange={(e) => setHiddenCharge(e.target.value)}
               hint={
                 lang === 'es'
-                  ? 'Impuesto fijo opcional agregado a las cotizaciones de este paquete (ej. cuando un ataúd o contenedor se incluye en $0).'
-                  : 'Optional fixed tax added to quotes for this package, such as when a casket/container is included at $0.'
+                  ? 'Monto oculto opcional agregado al total final de la cotización sin aparecer en el desglose del paquete.'
+                  : 'Optional hidden amount added to the final quote total at the end without appearing in the itemized package breakdown.'
               }
               style={{ margin: 0 }}
             />

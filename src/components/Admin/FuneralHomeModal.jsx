@@ -1,8 +1,63 @@
 import React, { useState, useEffect, useRef } from 'react';
 import InputField from '../common/InputField.jsx';
 import Button from '../common/Button.jsx';
-import ImageUpload from './ImageUpload.jsx';
+import MultiImageUpload from './MultiImageUpload.jsx';
 import api from '../../services/api.js';
+
+const NOTE_COLOR_PRESETS = [
+  { value: '#003e7e', label: 'NGL Blue (#003E7E)' },
+  { value: '#32a99e', label: 'Aqua Green (#32A99E)' },
+  { value: '#efc20c', label: 'Yellow / Gold (#EFC20C)' },
+  { value: '#d97706', label: 'Orange / Amber (#D97706)' },
+  { value: '#008000', label: 'Green (#008000)' },
+  { value: '#16a34a', label: 'Emerald (#16a34a)' },
+  { value: '#2563eb', label: 'Blue (#2563eb)' },
+  { value: '#ea580c', label: 'Orange (#ea580c)' },
+  { value: '#7c3aed', label: 'Purple (#7c3aed)' },
+  { value: '#dc2626', label: 'Red (#dc2626)' },
+  { value: '#4b5563', label: 'Gray (#4b5563)' },
+];
+
+const ASSIGNABLE_PRODUCTS = [
+  {
+    id: 'series-23',
+    name: 'Series 23',
+    carrier: 'National Guardian Life',
+    accent: '#003E7E',
+    activeBg: '#eff6ff',
+    activeText: '#003E7E',
+  },
+  {
+    id: 'journey',
+    name: 'Journey',
+    carrier: 'Wellabe',
+    accent: '#32A99E',
+    activeBg: '#f0fdfa',
+    activeText: '#115e59',
+  },
+  {
+    id: 'course',
+    name: 'Course',
+    carrier: 'Wellabe',
+    accent: '#EFC20C',
+    activeBg: '#fefce8',
+    activeText: '#854d0e',
+  },
+];
+
+function normalizeHexColor(raw, fallback = '#008000') {
+  const str = String(raw || '').trim();
+  if (!str) return fallback;
+  const withHash = str.startsWith('#') ? str : `#${str}`;
+  if (/^#[0-9a-fA-F]{6}$/.test(withHash)) {
+    return withHash.toLowerCase();
+  }
+  if (/^#[0-9a-fA-F]{3}$/.test(withHash)) {
+    const [, r, g, b] = withHash;
+    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  }
+  return fallback;
+}
 
 export default function FuneralHomeModal({
   isOpen,
@@ -22,10 +77,12 @@ export default function FuneralHomeModal({
     zip: '',
     county: '',
     image: '',
+    photos: [],
     customNote: '',
     noteColor: '#008000',
     customNote2: '',
     noteColor2: '#ea580c',
+    assignedProducts: [],
     isActive: false,
     taxRate: 11,
     branches: [],
@@ -40,11 +97,13 @@ export default function FuneralHomeModal({
   const [branchCounty, setBranchCounty] = useState('');
   const [branchPhone, setBranchPhone] = useState('');
   const [branchNote, setBranchNote] = useState('');
+  const [branchPhotos, setBranchPhotos] = useState([]);
 
   const [chapelCity, setChapelCity] = useState('');
   const [chapelZip, setChapelZip] = useState('');
   const [chapelCounty, setChapelCounty] = useState('');
   const [chapelSurcharge, setChapelSurcharge] = useState(0);
+  const [chapelPhotos, setChapelPhotos] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -63,6 +122,10 @@ export default function FuneralHomeModal({
         ? initialData.chapels
         : (Array.isArray(initialData.locations) ? initialData.locations : []);
 
+      const initialPhotos = Array.isArray(initialData.photos) && initialData.photos.length > 0
+        ? initialData.photos.filter(Boolean)
+        : (initialData.imageUrl || initialData.image ? [initialData.imageUrl || initialData.image] : []);
+
       setFormData({
         name: initialData.name || '',
         phone: initialData.phone || '',
@@ -70,11 +133,15 @@ export default function FuneralHomeModal({
         city: initialData.city || '',
         zip: initialData.zipCode || initialData.zip || '',
         county: initialData.county || '',
-        image: initialData.imageUrl || initialData.image || '',
+        image: initialPhotos[0] || '',
+        photos: initialPhotos,
         customNote: initialData.customNote || initialData.program || '',
         noteColor: initialData.noteColor || '#008000',
         customNote2: initialData.customNote2 || '',
         noteColor2: initialData.noteColor2 || '#ea580c',
+        assignedProducts: Array.isArray(initialData.assignedProducts)
+          ? initialData.assignedProducts.filter((p) => ['series-23', 'journey', 'course'].includes(String(p).toLowerCase()))
+          : [],
         isActive: Boolean(initialData.isActive),
         taxRate: (initialData.taxRate !== undefined && initialData.taxRate !== null && !isNaN(Number(initialData.taxRate))) ? Number(initialData.taxRate) : 11,
         branches: Array.isArray(initialData.branches)
@@ -85,7 +152,8 @@ export default function FuneralHomeModal({
               zipCode: b.zipCode || b.zip || '',
               county: b.county || '',
               phone: b.phone || '',
-              briefNote: b.briefNote || b.note || ''
+              briefNote: b.briefNote || b.note || '',
+              photos: Array.isArray(b.photos) ? b.photos.filter(Boolean) : []
             }))
           : [],
         locations: chapelsList.map(c => ({
@@ -93,7 +161,8 @@ export default function FuneralHomeModal({
           zip: c.zip || '',
           county: c.county || initialData.county || 'California',
           kind: c.kind || 'chapel',
-          surcharge: Number(c.surcharge) || 0
+          surcharge: Number(c.surcharge) || 0,
+          photos: Array.isArray(c.photos) ? c.photos.filter(Boolean) : []
         })),
         customForms: Array.isArray(initialData.customForms)
           ? initialData.customForms.map(f => ({
@@ -114,10 +183,12 @@ export default function FuneralHomeModal({
         zip: '',
         county: '',
         image: '',
+        photos: [],
         customNote: '',
         noteColor: '#008000',
         customNote2: '',
         noteColor2: '#ea580c',
+        assignedProducts: [],
         isActive: false,
         taxRate: 11,
         branches: [],
@@ -133,10 +204,12 @@ export default function FuneralHomeModal({
     setBranchCounty('');
     setBranchPhone('');
     setBranchNote('');
+    setBranchPhotos([]);
     setChapelCity('');
     setChapelZip('');
     setChapelCounty('');
     setChapelSurcharge(0);
+    setChapelPhotos([]);
     setActiveTab('general');
     setNewFormTitle('');
     setNewFormExternalLink('');
@@ -151,6 +224,19 @@ export default function FuneralHomeModal({
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const handleToggleProduct = (productId) => {
+    setFormData((prev) => {
+      const current = Array.isArray(prev.assignedProducts) ? prev.assignedProducts : [];
+      const exists = current.includes(productId);
+      return {
+        ...prev,
+        assignedProducts: exists
+          ? current.filter((p) => p !== productId)
+          : [...current, productId],
+      };
+    });
+  };
+
   const handleAddBranch = () => {
     if (!branchName.trim() || (formData.branches && formData.branches.length >= 4)) return;
     const newBranch = {
@@ -161,6 +247,7 @@ export default function FuneralHomeModal({
       county: branchCounty.trim(),
       phone: branchPhone.trim(),
       briefNote: branchNote.trim(),
+      photos: Array.isArray(branchPhotos) ? branchPhotos.filter(Boolean) : [],
     };
     setFormData(prev => ({
       ...prev,
@@ -173,6 +260,16 @@ export default function FuneralHomeModal({
     setBranchCounty('');
     setBranchPhone('');
     setBranchNote('');
+    setBranchPhotos([]);
+  };
+
+  const handleUpdateBranchPhotos = (branchIdx, nextPhotos) => {
+    setFormData(prev => ({
+      ...prev,
+      branches: (prev.branches || []).map((b, idx) =>
+        idx === branchIdx ? { ...b, photos: nextPhotos } : b
+      )
+    }));
   };
 
   const handleRemoveBranch = (indexToRemove) => {
@@ -189,7 +286,8 @@ export default function FuneralHomeModal({
       zip: chapelZip.trim(),
       county: chapelCounty.trim() || formData.county || 'California',
       kind: 'chapel',
-      surcharge: Math.max(0, Number(chapelSurcharge) || 0)
+      surcharge: Math.max(0, Number(chapelSurcharge) || 0),
+      photos: Array.isArray(chapelPhotos) ? chapelPhotos.filter(Boolean) : [],
     };
     setFormData(prev => ({
       ...prev,
@@ -199,6 +297,16 @@ export default function FuneralHomeModal({
     setChapelZip('');
     setChapelCounty('');
     setChapelSurcharge(0);
+    setChapelPhotos([]);
+  };
+
+  const handleUpdateChapelPhotos = (chapelIdx, nextPhotos) => {
+    setFormData(prev => ({
+      ...prev,
+      locations: (prev.locations || []).map((loc, idx) =>
+        idx === chapelIdx ? { ...loc, photos: nextPhotos } : loc
+      )
+    }));
   };
 
   const handleRemoveLocation = (indexToRemove) => {
@@ -362,7 +470,8 @@ export default function FuneralHomeModal({
         zip: loc.zip?.trim() || '',
         county: loc.county?.trim() || formData.county?.trim() || 'California',
         kind: loc.kind || 'chapel',
-        surcharge: Math.max(0, Number(loc.surcharge) || 0)
+        surcharge: Math.max(0, Number(loc.surcharge) || 0),
+        photos: Array.isArray(loc.photos) ? loc.photos.map(p => String(p || '').trim()).filter(Boolean) : []
       }));
 
       // 3. Clean custom forms list
@@ -385,8 +494,13 @@ export default function FuneralHomeModal({
           zipCode: (b.zipCode || '').trim(),
           county: (b.county || '').trim(),
           phone: (b.phone || '').trim(),
-          briefNote: (b.briefNote || '').trim()
+          briefNote: (b.briefNote || '').trim(),
+          photos: Array.isArray(b.photos) ? b.photos.map(p => String(p || '').trim()).filter(Boolean) : []
         }));
+
+      const mainPhotosToSave = Array.isArray(formData.photos)
+        ? formData.photos.map(p => String(p || '').trim()).filter(Boolean)
+        : (formData.image ? [String(formData.image).trim()] : []);
 
       const payload = {
         name: formData.name.trim(),
@@ -395,11 +509,13 @@ export default function FuneralHomeModal({
         city: formData.city.trim(),
         zipCode: formData.zip.trim(),
         county: formData.county.trim(),
-        imageUrl: formData.image || null,
+        imageUrl: mainPhotosToSave[0] || null,
+        photos: mainPhotosToSave,
         customNote: formData.customNote?.trim() || '',
-        noteColor: formData.noteColor || '#008000',
+        noteColor: normalizeHexColor(formData.noteColor, '#008000'),
         customNote2: formData.customNote2?.trim() || '',
-        noteColor2: formData.noteColor2 || '#ea580c',
+        noteColor2: normalizeHexColor(formData.noteColor2, '#ea580c'),
+        assignedProducts: Array.isArray(formData.assignedProducts) ? formData.assignedProducts : [],
         program: formData.customNote?.trim() || '',
         isActive: Boolean(formData.isActive),
         taxRate: formData.taxRate !== undefined && formData.taxRate !== '' && !isNaN(Number(formData.taxRate))
@@ -605,13 +721,25 @@ export default function FuneralHomeModal({
                 </label>
               </div>
 
-              {/* 1. Facility Photo Upload */}
+              {/* 1. Facility Photos Upload (Multi-Photo Gallery) */}
               <div className="modal-section-photo">
-                <ImageUpload
-                  label={lang === 'es' ? 'Fotografía de la Sede / Fachada' : 'Facility Photo'}
-                  value={formData.image}
-                  onChange={(imgUrl) => handleChange('image', imgUrl)}
-                  hint={lang === 'es' ? 'Suba una foto representativa de la funeraria o capilla (JPG, PNG, WebP).' : 'Upload a representative photo of the funeral home facade or chapel (JPG, PNG, WebP).'}
+                <MultiImageUpload
+                  label={lang === 'es' ? 'Fotografías de la Sede / Fachada' : 'Facility Photos'}
+                  photos={formData.photos || []}
+                  onChange={(nextPhotos) => {
+                    setFormData((prev) => ({
+                      ...prev,
+                      photos: nextPhotos,
+                      image: nextPhotos[0] || '',
+                    }));
+                  }}
+                  hint={
+                    lang === 'es'
+                      ? 'Suba una o varias fotos de la funeraria (JPG, PNG, WebP, máx. 5MB cada una). La primera foto será la portada.'
+                      : 'Upload one or multiple photos of the facility (JPG, PNG, WebP, max 5MB each). The first photo is used as the cover image.'
+                  }
+                  maxPhotos={8}
+                  lang={lang}
                 />
               </div>
 
@@ -633,132 +761,324 @@ export default function FuneralHomeModal({
           </div>
 
           {/* 2.5 Brief Note / Program with Color Picker */}
-          <div
-            style={{
-              backgroundColor: '#f8fafc',
-              border: '1px solid #e2e8f0',
-              borderRadius: '10px',
-              padding: '14px 16px',
-              marginBottom: '18px',
-              display: 'grid',
-              gridTemplateColumns: 'minmax(200px, 1fr) auto',
-              gap: '16px',
-              alignItems: 'end',
-            }}
-          >
-            <div>
-              <label
+          {(() => {
+            const activeColor1 = normalizeHexColor(formData.noteColor, '#008000');
+            const isCustomColor1 = !NOTE_COLOR_PRESETS.some((p) => p.value === activeColor1);
+            return (
+              <div
                 style={{
-                  display: 'block',
-                  fontSize: '13px',
-                  fontWeight: 650,
-                  color: '#183655',
-                  marginBottom: '6px',
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '10px',
+                  padding: '14px 16px',
+                  marginBottom: '18px',
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(200px, 1fr) auto',
+                  gap: '16px',
+                  alignItems: 'end',
                 }}
               >
-                {lang === 'es' ? 'Nota Breve / Programa' : 'Brief Note / Program'}
-              </label>
-              <input
-                type="text"
-                placeholder={lang === 'es' ? 'ej. Journey, Course...' : 'e.g. Journey or Course'}
-                value={formData.customNote}
-                onChange={(e) => handleChange('customNote', e.target.value)}
-                className="form-input"
-                style={{
-                  height: '42px',
-                  padding: '0 12px',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '14px',
-                  width: '100%',
-                  fontWeight: 700,
-                  color: formData.noteColor || '#008000',
-                  boxSizing: 'border-box',
-                }}
-              />
-              {formData.customNote && (
-                <div
-                  style={{
-                    fontSize: '11.5px',
-                    color: '#64748b',
-                    marginTop: '4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <span>{lang === 'es' ? 'Vista previa:' : 'Live Preview:'}</span>
-                  <span
+                <div>
+                  <label
                     style={{
-                      color: formData.noteColor || '#008000',
-                      fontWeight: 800,
+                      display: 'block',
+                      fontSize: '13px',
+                      fontWeight: 650,
+                      color: '#183655',
+                      marginBottom: '6px',
                     }}
                   >
-                    ● {formData.customNote}
-                  </span>
+                    {lang === 'es' ? 'Nota Breve / Programa' : 'Brief Note / Program'}
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={lang === 'es' ? 'ej. Journey, Course...' : 'e.g. Journey or Course'}
+                    value={formData.customNote}
+                    onChange={(e) => handleChange('customNote', e.target.value)}
+                    className="form-input"
+                    style={{
+                      height: '42px',
+                      padding: '0 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '14px',
+                      width: '100%',
+                      fontWeight: 700,
+                      color: activeColor1,
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                  {formData.customNote && (
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        color: '#64748b',
+                        marginTop: '4px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                      }}
+                    >
+                      <span>{lang === 'es' ? 'Vista previa:' : 'Live Preview:'}</span>
+                      <span
+                        style={{
+                          color: activeColor1,
+                          fontWeight: 800,
+                        }}
+                      >
+                        ● {formData.customNote}
+                      </span>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
-            {/* Color Picker & Selector */}
-            <div>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '13px',
-                  fontWeight: 650,
-                  color: '#183655',
-                  marginBottom: '6px',
-                }}
-              >
-                {lang === 'es' ? 'Color del Texto' : 'Text Color'}
-              </label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <input
-                  type="color"
-                  value={formData.noteColor || '#008000'}
-                  onChange={(e) => handleChange('noteColor', e.target.value)}
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    padding: '2px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    cursor: 'pointer',
-                    backgroundColor: '#ffffff',
-                    boxSizing: 'border-box',
-                  }}
-                  title="Pick text highlight color"
-                />
-                <select
-                  value={formData.noteColor || '#008000'}
-                  onChange={(e) => handleChange('noteColor', e.target.value)}
-                  style={{
-                    height: '42px',
-                    padding: '0 10px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    backgroundColor: '#ffffff',
-                    fontSize: '13px',
-                    fontWeight: 650,
-                    color: '#334155',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <option value="#008000">Green (#008000)</option>
-                  <option value="#16a34a">Emerald (#16a34a)</option>
-                  <option value="#2563eb">Blue (#2563eb)</option>
-                  <option value="#ea580c">Orange (#ea580c)</option>
-                  <option value="#7c3aed">Purple (#7c3aed)</option>
-                  <option value="#d97706">Amber (#d97706)</option>
-                  <option value="#dc2626">Red (#dc2626)</option>
-                  <option value="#4b5563">Gray (#4b5563)</option>
-                </select>
+                {/* Color Picker, Hex Input & Preset Selector */}
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: '13px',
+                      fontWeight: 650,
+                      color: '#183655',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    {lang === 'es' ? 'Color del Texto' : 'Text Color'}
+                  </label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <input
+                      type="color"
+                      value={activeColor1}
+                      onChange={(e) => handleChange('noteColor', e.target.value.toLowerCase())}
+                      style={{
+                        width: '42px',
+                        height: '42px',
+                        padding: '2px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        cursor: 'pointer',
+                        backgroundColor: '#ffffff',
+                        boxSizing: 'border-box',
+                      }}
+                      title="Pick text highlight color"
+                    />
+                    <input
+                      type="text"
+                      value={formData.noteColor ?? ''}
+                      onChange={(e) => {
+                        const cleaned = e.target.value.replace(/[^#0-9a-fA-F]/g, '').slice(0, 7);
+                        handleChange('noteColor', cleaned);
+                      }}
+                      onBlur={() => handleChange('noteColor', activeColor1)}
+                      placeholder="#008000"
+                      aria-label="Note 1 hex color"
+                      style={{
+                        width: '84px',
+                        height: '42px',
+                        padding: '0 8px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        backgroundColor: '#ffffff',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        color: '#334155',
+                        textTransform: 'uppercase',
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                    <select
+                      value={activeColor1}
+                      onChange={(e) => handleChange('noteColor', e.target.value.toLowerCase())}
+                      style={{
+                        height: '42px',
+                        padding: '0 10px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        backgroundColor: '#ffffff',
+                        fontSize: '13px',
+                        fontWeight: 650,
+                        color: '#334155',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {isCustomColor1 && (
+                        <option value={activeColor1}>
+                          Custom ({activeColor1.toUpperCase()})
+                        </option>
+                      )}
+                      {NOTE_COLOR_PRESETS.map((preset) => (
+                        <option key={preset.value} value={preset.value}>
+                          {preset.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* 2.6 Brief Note / Program 2 (Optional) with Color Picker */}
+          {(() => {
+            const activeColor2 = normalizeHexColor(formData.noteColor2, '#ea580c');
+            const isCustomColor2 = !NOTE_COLOR_PRESETS.some((p) => p.value === activeColor2);
+            return (
+              <div
+                style={{
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '10px',
+                  padding: '14px 16px',
+                  marginBottom: '18px',
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(200px, 1fr) auto',
+                  gap: '16px',
+                  alignItems: 'end',
+                }}
+              >
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: '13px',
+                      fontWeight: 650,
+                      color: '#183655',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    {lang === 'es' ? 'Nota Breve / Programa 2 (Opcional)' : 'Brief Note / Program 2 (Optional)'}
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={lang === 'es' ? 'ej. Series 23, Journey, Course...' : 'e.g. Series 23, Journey, Course'}
+                    value={formData.customNote2}
+                    onChange={(e) => handleChange('customNote2', e.target.value)}
+                    className="form-input"
+                    style={{
+                      height: '42px',
+                      padding: '0 12px',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '14px',
+                      width: '100%',
+                      fontWeight: 700,
+                      color: activeColor2,
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                  {formData.customNote2 && (
+                    <div
+                      style={{
+                        fontSize: '11.5px',
+                        color: '#64748b',
+                        marginTop: '4px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                      }}
+                    >
+                      <span>{lang === 'es' ? 'Vista previa:' : 'Live Preview:'}</span>
+                      <span
+                        style={{
+                          color: activeColor2,
+                          fontWeight: 800,
+                        }}
+                      >
+                        ● {formData.customNote2}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Color Picker, Hex Input & Preset Selector for Note 2 */}
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: '13px',
+                      fontWeight: 650,
+                      color: '#183655',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    {lang === 'es' ? 'Color del Texto' : 'Text Color'}
+                  </label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <input
+                      type="color"
+                      value={activeColor2}
+                      onChange={(e) => handleChange('noteColor2', e.target.value.toLowerCase())}
+                      style={{
+                        width: '42px',
+                        height: '42px',
+                        padding: '2px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        cursor: 'pointer',
+                        backgroundColor: '#ffffff',
+                        boxSizing: 'border-box',
+                      }}
+                      title="Pick text highlight color for Note 2"
+                    />
+                    <input
+                      type="text"
+                      value={formData.noteColor2 ?? ''}
+                      onChange={(e) => {
+                        const cleaned = e.target.value.replace(/[^#0-9a-fA-F]/g, '').slice(0, 7);
+                        handleChange('noteColor2', cleaned);
+                      }}
+                      onBlur={() => handleChange('noteColor2', activeColor2)}
+                      placeholder="#EA580C"
+                      aria-label="Note 2 hex color"
+                      style={{
+                        width: '84px',
+                        height: '42px',
+                        padding: '0 8px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        backgroundColor: '#ffffff',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        color: '#334155',
+                        textTransform: 'uppercase',
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                    <select
+                      value={activeColor2}
+                      onChange={(e) => handleChange('noteColor2', e.target.value.toLowerCase())}
+                      style={{
+                        height: '42px',
+                        padding: '0 10px',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        backgroundColor: '#ffffff',
+                        fontSize: '13px',
+                        fontWeight: 650,
+                        color: '#334155',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {isCustomColor2 && (
+                        <option value={activeColor2}>
+                          Custom ({activeColor2.toUpperCase()})
+                        </option>
+                      )}
+                      {NOTE_COLOR_PRESETS.map((preset) => (
+                        <option key={preset.value} value={preset.value}>
+                          {preset.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* 2.7 Assigned Insurance Products */}
           <div
             style={{
               backgroundColor: '#f8fafc',
@@ -766,121 +1086,96 @@ export default function FuneralHomeModal({
               borderRadius: '10px',
               padding: '14px 16px',
               marginBottom: '18px',
-              display: 'grid',
-              gridTemplateColumns: 'minmax(200px, 1fr) auto',
-              gap: '16px',
-              alignItems: 'end',
             }}
           >
-            <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
               <label
                 style={{
-                  display: 'block',
                   fontSize: '13px',
-                  fontWeight: 650,
+                  fontWeight: 700,
                   color: '#183655',
-                  marginBottom: '6px',
+                  margin: 0,
                 }}
               >
-                {lang === 'es' ? 'Nota Breve / Programa 2 (Opcional)' : 'Brief Note / Program 2 (Optional)'}
+                🛡️ {lang === 'es' ? 'Productos de Seguro Asignados' : 'Assigned Insurance Products'}
               </label>
-              <input
-                type="text"
-                placeholder={lang === 'es' ? 'ej. Series 23, Journey, Course...' : 'e.g. Series 23, Journey, Course'}
-                value={formData.customNote2}
-                onChange={(e) => handleChange('customNote2', e.target.value)}
-                className="form-input"
-                style={{
-                  height: '42px',
-                  padding: '0 12px',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '14px',
-                  width: '100%',
-                  fontWeight: 700,
-                  color: formData.noteColor2 || '#ea580c',
-                  boxSizing: 'border-box',
-                }}
-              />
-              {formData.customNote2 && (
-                <div
-                  style={{
-                    fontSize: '11.5px',
-                    color: '#64748b',
-                    marginTop: '4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <span>{lang === 'es' ? 'Vista previa:' : 'Live Preview:'}</span>
-                  <span
+              <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>
+                {(formData.assignedProducts || []).length}/3 {lang === 'es' ? 'seleccionados' : 'selected'}
+              </span>
+            </div>
+            <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 12px 0', lineHeight: 1.4 }}>
+              {lang === 'es'
+                ? 'Seleccione qué productos de seguro ofrece esta funeraria. Los agentes solo verán y elegirán entre estos productos al cotizar.'
+                : 'Select which insurance products this funeral home offers. Agents will only see and choose from these products during quoting.'}
+            </p>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+                gap: '10px',
+              }}
+            >
+              {ASSIGNABLE_PRODUCTS.map((prod) => {
+                const isSelected = (formData.assignedProducts || []).includes(prod.id);
+                return (
+                  <label
+                    key={prod.id}
                     style={{
-                      color: formData.noteColor2 || '#ea580c',
-                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '10px 12px',
+                      borderRadius: '9px',
+                      border: isSelected ? `2px solid ${prod.accent}` : '1.5px solid #cbd5e1',
+                      backgroundColor: isSelected ? prod.activeBg : '#ffffff',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                      boxShadow: isSelected ? '0 2px 8px rgba(15, 23, 42, 0.08)' : 'none',
                     }}
                   >
-                    ● {formData.customNote2}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Color Picker & Selector for Note 2 */}
-            <div>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '13px',
-                  fontWeight: 650,
-                  color: '#183655',
-                  marginBottom: '6px',
-                }}
-              >
-                {lang === 'es' ? 'Color del Texto' : 'Text Color'}
-              </label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <input
-                  type="color"
-                  value={formData.noteColor2 || '#ea580c'}
-                  onChange={(e) => handleChange('noteColor2', e.target.value)}
-                  style={{
-                    width: '42px',
-                    height: '42px',
-                    padding: '2px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    cursor: 'pointer',
-                    backgroundColor: '#ffffff',
-                    boxSizing: 'border-box',
-                  }}
-                  title="Pick text highlight color for Note 2"
-                />
-                <select
-                  value={formData.noteColor2 || '#ea580c'}
-                  onChange={(e) => handleChange('noteColor2', e.target.value)}
-                  style={{
-                    height: '42px',
-                    padding: '0 10px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    backgroundColor: '#ffffff',
-                    fontSize: '13px',
-                    fontWeight: 650,
-                    color: '#334155',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <option value="#008000">Green (#008000)</option>
-                  <option value="#16a34a">Emerald (#16a34a)</option>
-                  <option value="#2563eb">Blue (#2563eb)</option>
-                  <option value="#ea580c">Orange (#ea580c)</option>
-                  <option value="#7c3aed">Purple (#7c3aed)</option>
-                  <option value="#d97706">Amber (#d97706)</option>
-                  <option value="#dc2626">Red (#dc2626)</option>
-                  <option value="#4b5563">Gray (#4b5563)</option>
-                </select>
-              </div>
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => handleToggleProduct(prod.id)}
+                      style={{
+                        width: '17px',
+                        height: '17px',
+                        accentColor: prod.accent,
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                      }}
+                    />
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontSize: '13.5px',
+                          fontWeight: 800,
+                          color: isSelected ? prod.activeText : '#1e293b',
+                          lineHeight: 1.2,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: '9px',
+                            height: '9px',
+                            borderRadius: '50%',
+                            backgroundColor: prod.accent,
+                            display: 'inline-block',
+                            flexShrink: 0,
+                          }}
+                        />
+                        <span>{prod.name}</span>
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>
+                        {prod.carrier}
+                      </div>
+                    </div>
+                  </label>
+                );
+              })}
             </div>
           </div>
 
@@ -970,8 +1265,8 @@ export default function FuneralHomeModal({
                     key={idx}
                     style={{
                       display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
+                      flexDirection: 'column',
+                      gap: '10px',
                       backgroundColor: '#ffffff',
                       border: '1px solid #cbd5e1',
                       borderRadius: '8px',
@@ -979,54 +1274,65 @@ export default function FuneralHomeModal({
                       boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
                     }}
                   >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{
-                          backgroundColor: '#e0f2fe',
-                          color: '#0369a1',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          padding: '2px 7px',
-                          borderRadius: '4px',
-                          textTransform: 'uppercase'
-                        }}>
-                          {lang === 'es' ? `Sucursal ${idx + 1}` : `Branch ${idx + 1}`}
-                        </span>
-                        <strong style={{ fontSize: '13.5px', color: '#1e293b' }}>{b.branchName}</strong>
-                      </div>
-                      <div style={{ fontSize: '12px', color: '#64748b', display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '2px' }}>
-                        {(b.streetAddress || b.city || b.zipCode) && (
-                          <span>
-                            📍 {[b.streetAddress, b.city, b.zipCode].filter(Boolean).join(', ')}
-                            {b.county ? ` (${b.county})` : ''}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{
+                            backgroundColor: '#e0f2fe',
+                            color: '#0369a1',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            padding: '2px 7px',
+                            borderRadius: '4px',
+                            textTransform: 'uppercase'
+                          }}>
+                            {lang === 'es' ? `Sucursal ${idx + 1}` : `Branch ${idx + 1}`}
                           </span>
-                        )}
-                        {b.phone && <span>📞 {b.phone}</span>}
-                        {b.briefNote && <span style={{ fontStyle: 'italic', color: '#0369a1' }}>📝 {b.briefNote}</span>}
+                          <strong style={{ fontSize: '13.5px', color: '#1e293b' }}>{b.branchName}</strong>
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#64748b', display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '2px' }}>
+                          {(b.streetAddress || b.city || b.zipCode) && (
+                            <span>
+                              📍 {[b.streetAddress, b.city, b.zipCode].filter(Boolean).join(', ')}
+                              {b.county ? ` (${b.county})` : ''}
+                            </span>
+                          )}
+                          {b.phone && <span>📞 {b.phone}</span>}
+                          {b.briefNote && <span style={{ fontStyle: 'italic', color: '#0369a1' }}>📝 {b.briefNote}</span>}
+                        </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveBranch(idx)}
+                        style={{
+                          background: '#fee2e2',
+                          border: '1px solid #fecaca',
+                          color: '#b91c1c',
+                          width: '26px',
+                          height: '26px',
+                          borderRadius: '50%',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '13px',
+                          fontWeight: 'bold',
+                          flexShrink: 0
+                        }}
+                        title={lang === 'es' ? 'Eliminar sucursal' : 'Remove branch'}
+                      >
+                        ✕
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveBranch(idx)}
-                      style={{
-                        background: '#fee2e2',
-                        border: '1px solid #fecaca',
-                        color: '#b91c1c',
-                        width: '26px',
-                        height: '26px',
-                        borderRadius: '50%',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '13px',
-                        fontWeight: 'bold',
-                        flexShrink: 0
-                      }}
-                      title={lang === 'es' ? 'Eliminar sucursal' : 'Remove branch'}
-                    >
-                      ✕
-                    </button>
+
+                    <MultiImageUpload
+                      compact
+                      label={lang === 'es' ? 'Fotos de la Sucursal' : 'Branch Photos'}
+                      photos={b.photos || []}
+                      onChange={(nextPhotos) => handleUpdateBranchPhotos(idx, nextPhotos)}
+                      maxPhotos={8}
+                      lang={lang}
+                    />
                   </div>
                 ))}
               </div>
@@ -1099,6 +1405,14 @@ export default function FuneralHomeModal({
                     style={{ padding: '8px 10px', fontSize: '13px', borderRadius: '6px', border: '1px solid #cbd5e1' }}
                   />
                 </div>
+                <MultiImageUpload
+                  compact
+                  label={lang === 'es' ? 'Fotos de la Nueva Sucursal (Opcional)' : 'New Branch Photos (Optional)'}
+                  photos={branchPhotos}
+                  onChange={setBranchPhotos}
+                  maxPhotos={8}
+                  lang={lang}
+                />
                 <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                   <Button
                     type="button"
@@ -1127,30 +1441,53 @@ export default function FuneralHomeModal({
               </span>
             </div>
 
-            {/* List of existing chapel tags */}
+            {/* List of existing chapels with per-chapel photo manager */}
             {formData.locations.length > 0 ? (
-              <div className="locations-chip-list">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '14px' }}>
                 {formData.locations.map((loc, idx) => (
-                  <div key={idx} className="location-chip">
-                    <span className="chip-badge">
-                      {loc.kind === 'funeral_home' ? 'Main' : 'Chapel'}
-                    </span>
-                    <span className="chip-city">{loc.city}</span>
-                    {loc.zip && <span className="chip-zip">({loc.zip})</span>}
-                    {Number(loc.surcharge) > 0 ? (
-                      <span className="chip-surcharge">+${loc.surcharge.toLocaleString()}</span>
-                    ) : (
-                      <span className="chip-surcharge-zero">$0 Surcharge</span>
-                    )}
-                    <button
-                      type="button"
-                      className="chip-remove-btn"
-                      onClick={() => handleRemoveLocation(idx)}
-                      title="Remove chapel tag"
-                      aria-label="Remove chapel tag"
-                    >
-                      ✕
-                    </button>
+                  <div
+                    key={idx}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px',
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '8px',
+                      padding: '10px 12px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <span className="chip-badge">
+                          {loc.kind === 'funeral_home' ? 'Main' : 'Chapel'}
+                        </span>
+                        <span className="chip-city" style={{ fontWeight: 700, color: '#1e293b' }}>{loc.city}</span>
+                        {loc.zip && <span className="chip-zip">({loc.zip})</span>}
+                        {Number(loc.surcharge) > 0 ? (
+                          <span className="chip-surcharge">+${loc.surcharge.toLocaleString()}</span>
+                        ) : (
+                          <span className="chip-surcharge-zero">$0 Surcharge</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="chip-remove-btn"
+                        onClick={() => handleRemoveLocation(idx)}
+                        title="Remove chapel tag"
+                        aria-label="Remove chapel tag"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <MultiImageUpload
+                      compact
+                      label={lang === 'es' ? 'Fotos de la Capilla' : 'Chapel Photos'}
+                      photos={loc.photos || []}
+                      onChange={(nextPhotos) => handleUpdateChapelPhotos(idx, nextPhotos)}
+                      maxPhotos={8}
+                      lang={lang}
+                    />
                   </div>
                 ))}
               </div>
@@ -1162,49 +1499,59 @@ export default function FuneralHomeModal({
               </div>
             )}
 
-            {/* Subform to add a new chapel tag */}
-            <div className="add-chapel-subform">
-              <input
-                type="text"
-                placeholder={lang === 'es' ? 'Ciudad de la Capilla (ej. Paramount)' : 'Chapel City (e.g. Paramount)'}
-                className="form-input sub-input"
-                value={chapelCity}
-                onChange={(e) => setChapelCity(e.target.value)}
+            {/* Subform to add a new chapel */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div className="add-chapel-subform">
+                <input
+                  type="text"
+                  placeholder={lang === 'es' ? 'Ciudad de la Capilla (ej. Paramount)' : 'Chapel City (e.g. Paramount)'}
+                  className="form-input sub-input"
+                  value={chapelCity}
+                  onChange={(e) => setChapelCity(e.target.value)}
+                />
+                <input
+                  type="text"
+                  placeholder="ZIP"
+                  className="form-input sub-input zip-input"
+                  value={chapelZip}
+                  onChange={(e) => setChapelZip(e.target.value)}
+                />
+                <input
+                  type="number"
+                  placeholder={lang === 'es' ? 'Recargo $' : 'Surcharge $'}
+                  className="form-input sub-input surcharge-input"
+                  value={chapelSurcharge || ''}
+                  onWheel={(e) => e.target.blur()}
+                  onKeyDown={(e) => {
+                    if (e.key === '-' || e.key === 'e' || e.key === 'E') {
+                      e.preventDefault();
+                    }
+                  }}
+                  onChange={(e) => {
+                    const val = e.target.value === '' ? '' : Math.max(0, parseFloat(e.target.value) || 0);
+                    setChapelSurcharge(val);
+                  }}
+                  min="0"
+                  step="50"
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  onClick={handleAddChapel}
+                  disabled={!chapelCity.trim()}
+                >
+                  + {lang === 'es' ? 'Agregar Capilla' : 'Add Chapel'}
+                </Button>
+              </div>
+              <MultiImageUpload
+                compact
+                label={lang === 'es' ? 'Fotos de la Nueva Capilla (Opcional)' : 'New Chapel Photos (Optional)'}
+                photos={chapelPhotos}
+                onChange={setChapelPhotos}
+                maxPhotos={8}
+                lang={lang}
               />
-              <input
-                type="text"
-                placeholder="ZIP"
-                className="form-input sub-input zip-input"
-                value={chapelZip}
-                onChange={(e) => setChapelZip(e.target.value)}
-              />
-              <input
-                type="number"
-                placeholder={lang === 'es' ? 'Recargo $' : 'Surcharge $'}
-                className="form-input sub-input surcharge-input"
-                value={chapelSurcharge || ''}
-                onWheel={(e) => e.target.blur()}
-                onKeyDown={(e) => {
-                  if (e.key === '-' || e.key === 'e' || e.key === 'E') {
-                    e.preventDefault();
-                  }
-                }}
-                onChange={(e) => {
-                  const val = e.target.value === '' ? '' : Math.max(0, parseFloat(e.target.value) || 0);
-                  setChapelSurcharge(val);
-                }}
-                min="0"
-                step="50"
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                onClick={handleAddChapel}
-                disabled={!chapelCity.trim()}
-              >
-                + {lang === 'es' ? 'Agregar Capilla' : 'Add Chapel'}
-              </Button>
             </div>
           </div>
         </>
